@@ -51,9 +51,9 @@ export class Game {
         }
     }
 
-    private update(delta: number): void {
+    private update(ticker: PIXI.Ticker): void {
         if (this.slotMachine) {
-            this.slotMachine.update(delta);
+            this.slotMachine.update(ticker.deltaTime);
         }
     }
 

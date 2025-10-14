@@ -149,7 +149,7 @@ export class SlotMachine {
                     this.frameSpine.state.setAnimation(0, 'idle', true);
                 }
 
-                this.container.addChild(this.frameSpine);
+                this.container.addChild(this.frameSpine as any);
             }
 
             const winSpineData = AssetLoader.getSpine('big-boom-h.json');
@@ -161,7 +161,7 @@ export class SlotMachine {
 
                 this.winAnimation.visible = false;
 
-                this.container.addChild(this.winAnimation);
+                this.container.addChild(this.winAnimation as any);
             }
         } catch (error) {
             console.error('Error initializing spine animations:', error);
