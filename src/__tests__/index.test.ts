@@ -5,16 +5,6 @@
  * 1. DOMContentLoaded event listener registration
  * 2. Game class instantiation and initialize() method call on page load
  * 3. Error handling for initialization failures
- *
- * KEY CHANGE TESTED:
- * - Method name changed from init() to initialize()
- * - Why: Better reflects that this is the main entry point handling both PixiJS app initialization AND asset loading
- *
- * WHY THESE TESTS MATTER:
- * - Entry point is critical - if this fails, nothing works
- * - Tests ensure proper browser lifecycle integration
- * - Validates async initialization pattern
- * - Prevents regressions if refactored
  */
 
 import { describe, it, expect, jest, beforeEach, afterEach } from '@jest/globals';
@@ -77,7 +67,7 @@ describe('Application Entry Point (index.ts)', () => {
    * WHY: Application must wait for DOM to be ready before initializing
    * Trying to access DOM elements before DOMContentLoaded will fail
    *
-   * BROWSER LIFECYCLE:
+   * EXPECTED BEHAVIOUR:
    * 1. HTML parsed
    * 2. DOMContentLoaded fired
    * 3. Our code runs (safe to access DOM)
@@ -102,7 +92,7 @@ describe('Application Entry Point (index.ts)', () => {
    * WHY: Game should only be created after DOM is ready
    * This prevents errors from missing DOM elements
    *
-   * SEQUENCE:
+   * EXPECTED BEHAVIOUR:
    * 1. DOMContentLoaded fires
    * 2. Game class constructed
    * 3. Game.initialize() called 
@@ -145,7 +135,7 @@ describe('Application Entry Point (index.ts)', () => {
    * WHY: Initialization can fail (asset loading errors, WebGL not supported, etc.)
    * Errors should be caught and logged, not crash the page
    *
-   * GRACEFUL DEGRADATION:
+   * EXPECTED BEHAVIOUR:
    * - Error logged to console for debugging
    * - Page remains functional (doesn't crash)
    * - User sees error message (via console)
