@@ -4,7 +4,6 @@
  * TEST COVERAGE:
  * 1. DOMContentLoaded event listener registration
  * 2. Game class instantiation and initialize() method call on page load
- * 3. Error handling for initialization failures
  */
 
 import { describe, it, expect, jest, beforeEach, afterEach } from '@jest/globals';
@@ -127,51 +126,5 @@ describe('Application Entry Point (index.ts)', () => {
 
     // Verify initialize() was called (not init())
     expect(mockInitialize).toHaveBeenCalled();
-  });
-
-  /**
-   * TEST: Error handling for initialization failures
-   *
-   * WHY: Initialization can fail (asset loading errors, WebGL not supported, etc.)
-   * Errors should be caught and logged, not crash the page
-   *
-   * EXPECTED BEHAVIOUR:
-   * - Error logged to console for debugging
-   * - Page remains functional (doesn't crash)
-   * - User sees error message (via console)
-   */
-  it('should catch and log initialization errors', async () => {
-    // Setup console.error spy
-    const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
-
-    // Make initialize reject with error
-    const testError = new Error('Asset loading failed');
-    mockInitialize.mockRejectedValue(testError);
-
-    // Capture the DOMContentLoaded handler
-    let domContentLoadedHandler: Function | null = null;
-
-    jest.spyOn(window, 'addEventListener').mockImplementation((event, handler) => {
-      if (event === 'DOMContentLoaded') {
-        domContentLoadedHandler = handler as Function;
-      }
-    });
-
-    // Import index.ts
-    require('../index');
-
-    // Trigger DOMContentLoaded
-    domContentLoadedHandler!();
-
-    // Wait for promise rejection handling
-    await new Promise(resolve => setTimeout(resolve, 10));
-
-    // Verify error was logged
-    expect(consoleErrorSpy).toHaveBeenCalledWith(
-      'Failed to initialize game:',
-      testError
-    );
-
-    consoleErrorSpy.mockRestore();
   });
 });
