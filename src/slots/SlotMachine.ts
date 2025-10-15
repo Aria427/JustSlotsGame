@@ -60,6 +60,17 @@ export class SlotMachine {
         for (let i = 0; i < REEL_COUNT; i++) {
             const reel = new Reel(SYMBOLS_PER_REEL, SYMBOL_SIZE);
             reel.container.y = i * (REEL_HEIGHT + REEL_SPACING);
+
+            // Create a mask to clip symbols that move outside the visible reel area
+            // This prevents symbols from appearing beyond the reel boundaries during spinning
+            const mask = new PIXI.Graphics();
+            mask.rect(0, 0, SYMBOL_SIZE * SYMBOLS_PER_REEL, REEL_HEIGHT);
+            mask.fill({ color: 0xffffff });
+            mask.y = reel.container.y;
+
+            this.container.addChild(mask);
+            reel.container.mask = mask;
+
             this.container.addChild(reel.container);
             this.reels.push(reel);
         }
