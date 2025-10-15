@@ -19,3 +19,7 @@ yarn-error.log*
 
 # Build output
 /dist
+
+# Test coverage reports
+/coverage
+*.lcov
