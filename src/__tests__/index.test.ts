@@ -12,7 +12,7 @@ import { describe, it, expect, jest, beforeEach, afterEach } from '@jest/globals
 const mockInitialize = jest.fn<() => Promise<void>>();
 
 // Track Game constructor calls
-let gameInstances: any[] = [];
+let gameInstances: MockGame[] = [];
 
 class MockGame {
   constructor() {
@@ -71,12 +71,12 @@ describe('Application Entry Point (index.ts)', () => {
    * 2. DOMContentLoaded fired
    * 3. Our code runs (safe to access DOM)
    */
-  it('should register DOMContentLoaded event listener', () => {
+  it('should register DOMContentLoaded event listener', async () => {
     // Spy on addEventListener
     const addEventListenerSpy = jest.spyOn(window, 'addEventListener');
 
     // Import index.ts (triggers event listener registration)
-    require('../index');
+    await import('../index');
 
     // Verify DOMContentLoaded listener was registered
     expect(addEventListenerSpy).toHaveBeenCalledWith(
@@ -98,16 +98,16 @@ describe('Application Entry Point (index.ts)', () => {
    */
   it('should create Game instance and call initialize() when DOM is ready', async () => {
     // Capture the DOMContentLoaded handler
-    let domContentLoadedHandler: Function | null = null;
+    let domContentLoadedHandler: (() => void) | null = null;
 
     jest.spyOn(window, 'addEventListener').mockImplementation((event, handler) => {
       if (event === 'DOMContentLoaded') {
-        domContentLoadedHandler = handler as Function;
+        domContentLoadedHandler = handler as () => void;
       }
     });
 
     // Import index.ts
-    require('../index');
+    await import('../index');
 
     // Verify handler was registered
     expect(domContentLoadedHandler).not.toBeNull();
