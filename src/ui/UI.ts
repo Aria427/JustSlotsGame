@@ -24,8 +24,12 @@ export class UI {
             this.spinButton.anchor.set(0.5);
             this.spinButton.x = this.app.screen.width / 2;
             this.spinButton.y = this.app.screen.height - 50;
+            
+            // Removed scale initialization to avoid conflicts with hover effects
+            /* 
             this.spinButton.width = 150;
             this.spinButton.height = 80;
+            */
 
             this.spinButton.interactive = true;
             this.spinButton.cursor = 'pointer';
