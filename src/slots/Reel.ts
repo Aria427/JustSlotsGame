@@ -30,21 +30,66 @@ export class Reel {
     }
 
     private createSymbols(): void {
-        // Create symbols for the reel, arranged horizontally
+        /**
+         * RESOLVED - TODO: Create symbols for the reel, arranged horizontally
+         *
+         * Creates symbolCount sprites positioned horizontally at symbolSize intervals.
+         * Each symbol is placed at x = i * symbolSize, forming a horizontal row within the reel container.
+         */
+        for (let i = 0; i < this.symbolCount; i++) {
+            const symbol = this.createRandomSymbol();
+            symbol.x = i * this.symbolSize;
+            symbol.y = 0;
+            this.symbols.push(symbol);
+            this.container.addChild(symbol);
+        }
     }
 
     private createRandomSymbol(): PIXI.Sprite {
-        // TODO:Get a random symbol texture
+        /**
+         * RESOLVED - TODO: Get a random symbol texture
+         *
+         * Randomly selects from the available symbol textures.
+         * Uses Math.random() to ensure variety in the initial reel setup.
+         */
+        const randomIndex = Math.floor(Math.random() * SYMBOL_TEXTURES.length);
+        const textureName = SYMBOL_TEXTURES[randomIndex];
+        const texture = AssetLoader.getTexture(textureName);
 
-        // TODO:Create a sprite with the texture
+        /**
+         * RESOLVED - TODO: Create a sprite with the texture
+         *
+         * Sets explicit width/height to ensure consistent symbol sizing regardless of source image dimensions.
+         */
+        const sprite = new PIXI.Sprite(texture);
+        sprite.width = this.symbolSize;
+        sprite.height = this.symbolSize;
 
-        return new PIXI.Sprite();
+        return sprite;
     }
 
     public update(delta: number): void {
         if (!this.isSpinning && this.speed === 0) return;
 
-        // TODO:Move symbols horizontally
+        /**
+         * RESOLVED - TODO: Move symbols horizontally (left to right)
+         *
+         * Moves all symbols continuously to the right at speed * delta.
+         * Delta ensures frame-rate independent animation.
+         *
+         * When a symbol exceeds the reel width, it wraps to the left and gets a new random texture to create the illusion of infinite spinning.
+         */
+        for (const symbol of this.symbols) {
+            symbol.x += this.speed * delta;
+
+            // Wrap around when symbol goes off the right edge
+            if (symbol.x > this.symbolCount * this.symbolSize) {
+                symbol.x -= (this.symbolCount * this.symbolSize);
+                // Randomize the symbol texture when it wraps around
+                const randomIndex = Math.floor(Math.random() * SYMBOL_TEXTURES.length);
+                symbol.texture = AssetLoader.getTexture(SYMBOL_TEXTURES[randomIndex]);
+            }
+        }
 
         // If we're stopping, slow down the reel
         if (!this.isSpinning && this.speed > 0) {
@@ -59,8 +104,27 @@ export class Reel {
     }
 
     private snapToGrid(): void {
-        // TODO: Snap symbols to horizontal grid positions
+        /**
+         * RESOLVED - TODO: Snap symbols to horizontal grid positions
+         *
+         * Ensures symbols align perfectly to grid positions.
+         * This is critical for visual polish - prevents symbols from stopping between positions.
+         *
+         * Math.round ensures symbols snap to the closest valid position, not just truncate.
+         * Modulo wrapping ensures symbols that may have gone slightly beyond bounds are normalized back into valid positions.
+         */
+        for (const symbol of this.symbols) {
+            // Find the nearest grid position
+            const nearestGridX = Math.round(symbol.x / this.symbolSize) * this.symbolSize;
+            symbol.x = nearestGridX;
 
+            // Handle wrapping for edge cases
+            if (symbol.x >= this.symbolCount * this.symbolSize) {
+                symbol.x = symbol.x % (this.symbolCount * this.symbolSize);
+            } else if (symbol.x < 0) {
+                symbol.x = (this.symbolCount * this.symbolSize) + symbol.x;
+            }
+        }
     }
 
     public startSpin(): void {
