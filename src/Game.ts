@@ -4,13 +4,23 @@ import { AssetLoader } from './utils/AssetLoader';
 import { UI } from './ui/UI';
 
 export class Game {
-    private app: PIXI.Application;
+    private app!: PIXI.Application;
     private slotMachine!: SlotMachine;
     private ui!: UI;
     private assetLoader: AssetLoader;
 
     constructor() {
-        this.app = new PIXI.Application({
+        // Initialize AssetLoader early - moved from old constructor to keep initialization logic simple
+        this.assetLoader = new AssetLoader();
+    }
+
+    public async initialize(): Promise<void> {
+        // Initialize PixiJS v8 using async init method
+        // PixiJS v8 changed from synchronous constructor to async init() pattern
+        // Old: new PIXI.Application({options}) - returns app immediately
+        // New: new PIXI.Application() then await app.init({options}) - properly handles async setup
+        this.app = new PIXI.Application();
+        await this.app.init({
             width: 1280,
             height: 800,
             backgroundColor: 0x1099bb,
@@ -20,17 +30,21 @@ export class Game {
 
         const gameContainer = document.getElementById('game-container');
         if (gameContainer) {
-            gameContainer.appendChild(this.app.view as HTMLCanvasElement);
+            // PixiJS v8 uses 'canvas' property instead of 'view'
+            // Old: this.app.view as HTMLCanvasElement
+            // New: this.app.canvas (already typed as HTMLCanvasElement)
+            gameContainer.appendChild(this.app.canvas);
         }
 
-        this.assetLoader = new AssetLoader();
-
-        this.init = this.init.bind(this);
+        // Bind and set up resize handler
         this.resize = this.resize.bind(this);
 
         window.addEventListener('resize', this.resize);
 
         this.resize();
+
+        // Load assets and initialize game
+        await this.init();
     }
 
     public async init(): Promise<void> {

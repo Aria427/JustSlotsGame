@@ -40,15 +40,24 @@ export class AssetLoader {
 
     public async loadAssets(): Promise<void> {
         try {
-            PIXI.Assets.addBundle('images', IMAGES.map(image => ({
-                name: image,
-                srcs: IMAGES_PATH + image
-            })));
+            // Create bundle objects for PixiJS v8
+            // PixiJS v8 requires bundles to be Record<string, string> where key is the asset name
+            // and value is the full path. Previous versions used array of objects with {name, srcs}.
+            const imageBundle: Record<string, string> = {};
+            IMAGES.forEach(image => {
+                // Map each image filename to its full path (e.g., 'symbol1.png' -> 'assets/images/symbol1.png')
+                imageBundle[image] = IMAGES_PATH + image;
+            });
 
-            PIXI.Assets.addBundle('spines', SPINES.map(spine => ({
-                name: spine,
-                srcs: SPINES_PATH + spine
-            })));
+            const spineBundle: Record<string, string> = {};
+            SPINES.forEach(spine => {
+                // Map each spine filename to its full path (e.g., 'base-feature-frame.json' -> 'assets/spines/base-feature-frame.json')
+                spineBundle[spine] = SPINES_PATH + spine;
+            });
+
+            // Register bundles with PixiJS Assets system for efficient batch loading
+            PIXI.Assets.addBundle('images', imageBundle);
+            PIXI.Assets.addBundle('spines', spineBundle);
 
             const imageAssets = await PIXI.Assets.loadBundle('images');
             console.log('Images loaded successfully');

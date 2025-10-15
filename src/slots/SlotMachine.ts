@@ -39,14 +39,16 @@ export class SlotMachine {
     private createBackground(): void {
         try {
             const background = new PIXI.Graphics();
-            background.beginFill(0x000000, 0.5);
-            background.drawRect(
+            // PixiJS v8 Graphics API: Use rect() instead of drawRect(), and fill() instead of beginFill()/endFill()
+            // Old: beginFill(color, alpha) -> drawRect(x, y, w, h) -> endFill()
+            // New: rect(x, y, w, h) -> fill({color, alpha})
+            background.rect(
                 -20,
                 -20,
                 SYMBOL_SIZE * SYMBOLS_PER_REEL + 40, // Width now based on symbols per reel
                 REEL_HEIGHT * REEL_COUNT + REEL_SPACING * (REEL_COUNT - 1) + 40 // Height based on reel count
             );
-            background.endFill();
+            background.fill({ color: 0x000000, alpha: 0.5 });
             this.container.addChild(background);
         } catch (error) {
             console.error('Error creating background:', error);
