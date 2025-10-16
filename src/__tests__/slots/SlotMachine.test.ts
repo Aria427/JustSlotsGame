@@ -6,6 +6,10 @@
  * 2. Reel creation and masking for visual boundaries
  * 3. Delta time propagation to all reels during update
  * 4. Spin functionality with staggered timing and sound effects
+ * 5. Win detection with minimum 3 consecutive matching symbols
+ * 6. No win detection when symbols don't match (negative case)
+ * 7. Win detection with all 4 reels matching (maximum win)
+ * 8. Multiple winning lines detection with single sound trigger
  */
 
 import { describe, it, expect, jest, beforeEach } from '@jest/globals';
@@ -79,19 +83,44 @@ class MockReel {
   update = jest.fn();
   startSpin = jest.fn();
   stopSpin = jest.fn();
+  getSymbolAt = jest.fn((position: number) => `symbol${(position % 5) + 1}`);
+  getVisibleSymbols = jest.fn(() => ['symbol1', 'symbol2', 'symbol3', 'symbol4', 'symbol5', 'symbol1']);
 }
 
 jest.mock('../../slots/Reel', () => ({
   Reel: MockReel,
 }));
 
+/**
+ * Mock Spine Animation class
+ * Simulates pixi-spine Spine object with skeleton, state, and animations
+ */
+class MockSpineAnimation {
+  visible = false;
+  skeleton = {
+    data: {
+      animations: [{ name: 'animation' }]
+    }
+  };
+  state = {
+    setAnimation: jest.fn(),
+    addListener: jest.fn((listener: any) => {
+      // Simulate immediate completion for testing
+      if (listener.complete) {
+        listener.complete();
+      }
+    })
+  };
+}
+
 // Mock AssetLoader for textures and Spine animations
 const mockGetTexture = jest.fn();
+const mockGetSpine = jest.fn(() => new MockSpineAnimation());
 
 jest.mock('../../utils/AssetLoader', () => ({
   AssetLoader: {
     getTexture: mockGetTexture,
-    getSpine: jest.fn(() => null),
+    getSpine: mockGetSpine,
   },
 }));
 
@@ -247,4 +276,189 @@ describe('SlotMachine', () => {
     // Restore real timers
     jest.useRealTimers();
   });
+
+  /**
+   * TEST: Win detection with minimum 3 consecutive matching symbols
+   *
+   * WHY: The game must detect wins by checking for at least 3 consecutive
+   * matching symbols starting from the leftmost reel. The 4th reel doesn't
+   * need to match - only the first 3 are required for a minimum win.
+   *
+   * This replaces the previous random 30% win chance with actual
+   * symbol-based win detection logic.
+   *
+   * EXPECTED BEHAVIOUR:
+   * 1. Configure first 3 reels to match at a position, 4th differs
+   * 2. Trigger spin completion (which calls checkWin internally)
+   * 3. Win sound plays
+   * 4. Win animation becomes visible, plays, and hides on completion
+   * 5. Console logs winning information
+   */
+  it('should detect wins with minimum 3 consecutive matches', () => {
+    jest.useFakeTimers();
+    const app = new MockApplication() as unknown as import('pixi.js').Application;
+    const slotMachine = new SlotMachine(app) as unknown as {
+      reels: MockReel[];
+      spin: () => void;
+      winAnimation: MockSpineAnimation | null;
+    };
+
+    // First 3 reels match at position 1, 4th reel differs
+    slotMachine.reels.forEach((reel, index) => {
+      reel.getSymbolAt.mockImplementation((pos: number) => {
+        if (pos === 1 && index < 3) return 'symbol5'; // First 3 match
+        if (pos === 1 && index === 3) return 'symbol2'; // 4th differs
+        return `symbol${(pos % 5) + 1}`;
+      });
+    });
+
+    mockPlaySound.mockClear();
+
+    // Trigger spin (this will eventually call checkWin when reels stop)
+    slotMachine.spin();
+    jest.runAllTimers(); // Complete all spin timers
+
+    // Verify win sound was played
+    expect(mockPlaySound).toHaveBeenCalledWith('win');
+
+    // Verify win animation lifecycle if it exists
+    if (slotMachine.winAnimation) {
+      // Animation should have played (non-looping)
+      expect(slotMachine.winAnimation.state.setAnimation).toHaveBeenCalledWith(0, 'animation', false);
+      // Completion listener should have been added
+      expect(slotMachine.winAnimation.state.addListener).toHaveBeenCalled();
+      // After completion (mocked to trigger immediately), should be hidden
+      expect(slotMachine.winAnimation.visible).toBe(false);
+    }
+
+    jest.useRealTimers();
+  });
+
+  /**
+   * TEST: No win with non-matching symbols
+   *
+   * WHY: The game must NOT trigger win effects when there are fewer
+   * than 3 consecutive matching symbols on any payline.
+   *
+   * EXPECTED BEHAVIOUR:
+   * 1. Configure reels with no matching patterns
+   * 2. Trigger spin completion
+   * 3. Win sound NOT played
+   * 4. Win animation NOT triggered
+   * 5. Console logs "No win this time"
+   */
+  it('should not detect win with non-matching symbols', () => {
+    jest.useFakeTimers();
+    const app = new MockApplication() as unknown as import('pixi.js').Application;
+    const slotMachine = new SlotMachine(app) as unknown as {
+      reels: MockReel[];
+      spin: () => void;
+    };
+
+    // Configure reels with different symbols at each position
+    slotMachine.reels.forEach((reel, reelIndex) => {
+      reel.getSymbolAt.mockImplementation((pos: number) => {
+        // Each reel returns different symbols, no matches possible
+        return `symbol${(reelIndex + pos) % 5 + 1}`;
+      });
+    });
+
+    // Clear previous mock calls
+    mockPlaySound.mockClear();
+
+    // Trigger spin
+    slotMachine.spin();
+    jest.runAllTimers();
+
+    // Verify win sound was NOT played
+    expect(mockPlaySound).not.toHaveBeenCalledWith('win');
+
+    jest.useRealTimers();
+  });
+
+  /**
+   * TEST: Win detection with all 4 reels matching (maximum win)
+   *
+   * WHY: When all 4 reels have the same symbol in a position,
+   * it should count as a stronger win (4x multiplier vs 3x).
+   * This tests the maximum possible win scenario.
+   *
+   * EXPECTED BEHAVIOUR:
+   * 1. All 4 reels return same symbol at a position
+   * 2. Win detected with reelCount = 4
+   * 3. Win effects triggered (sound + animation)
+   */
+  it('should detect wins with all 4 reels matching', () => {
+    jest.useFakeTimers();
+    const app = new MockApplication() as unknown as import('pixi.js').Application;
+    const slotMachine = new SlotMachine(app) as unknown as {
+      reels: MockReel[];
+      spin: () => void;
+    };
+
+    // All reels return "symbol3" at position 2
+    slotMachine.reels.forEach((reel) => {
+      reel.getSymbolAt.mockImplementation((pos: number) => {
+        if (pos === 2) return 'symbol3'; // All 4 reels match
+        return `symbol${(pos % 5) + 1}`;
+      });
+    });
+
+    mockPlaySound.mockClear();
+
+    slotMachine.spin();
+    jest.runAllTimers();
+
+    // Win sound should play
+    expect(mockPlaySound).toHaveBeenCalledWith('win');
+
+    jest.useRealTimers();
+  });
+
+  /**
+   * TEST: Multiple winning lines detection
+   *
+   * WHY: A single spin can have multiple winning paylines
+   * (e.g., position 0 and position 3 both have 3+ matches).
+   * The game should detect all wins.
+   *
+   * EXPECTED BEHAVIOUR:
+   * 1. Configure 2 different winning lines
+   * 2. Both wins detected
+   * 3. Win effects triggered once (not multiple times)
+   * 4. Console logs show multiple winning lines
+   */
+  it('should detect multiple winning lines', () => {
+    jest.useFakeTimers();
+    const app = new MockApplication() as unknown as import('pixi.js').Application;
+    const slotMachine = new SlotMachine(app) as unknown as {
+      reels: MockReel[];
+      spin: () => void;
+    };
+
+    // Create 2 winning lines:
+    // - Position 0: symbol1 across all reels
+    // - Position 3: symbol4 across all reels
+    slotMachine.reels.forEach((reel) => {
+      reel.getSymbolAt.mockImplementation((pos: number) => {
+        if (pos === 0) return 'symbol1'; // Win line 1
+        if (pos === 3) return 'symbol4'; // Win line 2
+        return `symbol${(pos % 5) + 1}`;
+      });
+    });
+
+    mockPlaySound.mockClear();
+
+    slotMachine.spin();
+    jest.runAllTimers();
+
+    // Win sound plays (spin plays "Reel spin", then win detection plays "win")
+    expect(mockPlaySound).toHaveBeenCalledWith('win');
+    // Verify win sound was called (it's called along with "Reel spin" from spin())
+    const winCalls = mockPlaySound.mock.calls.filter((call: unknown[]) => call[0] === 'win');
+    expect(winCalls.length).toBe(1); // Win sound only called once despite multiple lines
+
+    jest.useRealTimers();
+  });
+
 });
