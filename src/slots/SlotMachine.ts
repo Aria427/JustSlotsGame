@@ -3,7 +3,7 @@ import 'pixi-spine';
 import { Reel } from './Reel';
 import { sound } from '../utils/sound';
 import { AssetLoader } from '../utils/AssetLoader';
-import {Spine} from "pixi-spine";
+import { Spine } from 'pixi-spine';
 
 const REEL_COUNT = 4;
 const SYMBOLS_PER_REEL = 6;
@@ -39,16 +39,14 @@ export class SlotMachine {
     private createBackground(): void {
         try {
             const background = new PIXI.Graphics();
-            // PixiJS v8 Graphics API: Use rect() instead of drawRect(), and fill() instead of beginFill()/endFill()
-            // Old: beginFill(color, alpha) -> drawRect(x, y, w, h) -> endFill()
-            // New: rect(x, y, w, h) -> fill({color, alpha})
-            background.rect(
+            background.beginFill(0x000000, 0.5);
+            background.drawRect(
                 -20,
                 -20,
                 SYMBOL_SIZE * SYMBOLS_PER_REEL + 40, // Width now based on symbols per reel
                 REEL_HEIGHT * REEL_COUNT + REEL_SPACING * (REEL_COUNT - 1) + 40 // Height based on reel count
             );
-            background.fill({ color: 0x000000, alpha: 0.5 });
+            background.endFill();
             this.container.addChild(background);
         } catch (error) {
             console.error('Error creating background:', error);
@@ -64,8 +62,9 @@ export class SlotMachine {
             // Create a mask to clip symbols that move outside the visible reel area
             // This prevents symbols from appearing beyond the reel boundaries during spinning
             const mask = new PIXI.Graphics();
-            mask.rect(0, 0, SYMBOL_SIZE * SYMBOLS_PER_REEL, REEL_HEIGHT);
-            mask.fill({ color: 0xffffff });
+            mask.beginFill(0xffffff);
+            mask.drawRect(0, 0, SYMBOL_SIZE * SYMBOLS_PER_REEL, REEL_HEIGHT);
+            mask.endFill();
             mask.y = reel.container.y;
 
             this.container.addChild(mask);

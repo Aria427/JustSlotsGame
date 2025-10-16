@@ -15,12 +15,7 @@ export class Game {
     }
 
     public async initialize(): Promise<void> {
-        // Initialize PixiJS v8 using async init method
-        // PixiJS v8 changed from synchronous constructor to async init() pattern
-        // Old: new PIXI.Application({options}) - returns app immediately
-        // New: new PIXI.Application() then await app.init({options}) - properly handles async setup
-        this.app = new PIXI.Application();
-        await this.app.init({
+        this.app = new PIXI.Application({
             width: 1280,
             height: 800,
             backgroundColor: 0x1099bb,
@@ -30,10 +25,7 @@ export class Game {
 
         const gameContainer = document.getElementById('game-container');
         if (gameContainer) {
-            // PixiJS v8 uses 'canvas' property instead of 'view'
-            // Old: this.app.view as HTMLCanvasElement
-            // New: this.app.canvas (already typed as HTMLCanvasElement)
-            gameContainer.appendChild(this.app.canvas);
+            gameContainer.appendChild(this.app.view as HTMLCanvasElement);
         }
 
         // Bind and set up resize handler
@@ -65,9 +57,9 @@ export class Game {
         }
     }
 
-    private update(ticker: PIXI.Ticker): void {
+    private update(deltaTime: number): void {
         if (this.slotMachine) {
-            this.slotMachine.update(ticker.deltaTime);
+            this.slotMachine.update(deltaTime);
         }
     }
 

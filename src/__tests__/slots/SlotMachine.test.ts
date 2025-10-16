@@ -2,7 +2,7 @@
  * Unit tests for the SlotMachine class (SlotMachine.ts).
  *
  * TEST COVERAGE:
- * 1. PixiJS v8 Graphics API usage for background and masks
+ * 1. PixiJS v7 Graphics API usage for background and masks
  * 2. Reel creation and masking for visual boundaries
  * 3. Delta time propagation to all reels during update
  * 4. Spin functionality with staggered timing and sound effects
@@ -12,20 +12,24 @@ import { describe, it, expect, jest, beforeEach } from '@jest/globals';
 
 /**
  * Mock PixiJS Graphics class
- * Simulates Graphics API with method chaining for drawing shapes
- * Tracks rect() and fill() calls for verification
+ * Simulates PixiJS v7 Graphics API for drawing shapes
+ * Tracks beginFill(), drawRect(), and endFill() calls for verification
  */
 class MockGraphics {
   private fillCalls: Array<{ color: number; alpha: number }> = [];
   private rectCalls: Array<{ x: number; y: number; width: number; height: number }> = [];
 
-  rect(x: number, y: number, width: number, height: number): this {
+  beginFill(color: number, alpha: number = 1): this {
+    this.fillCalls.push({ color, alpha });
+    return this;
+  }
+
+  drawRect(x: number, y: number, width: number, height: number): this {
     this.rectCalls.push({ x, y, width, height });
     return this;
   }
 
-  fill(options: { color: number; alpha: number }): this {
-    this.fillCalls.push(options);
+  endFill(): this {
     return this;
   }
 
@@ -116,10 +120,9 @@ describe('SlotMachine', () => {
   });
 
   /**
-   * TEST: PixiJS v8 Graphics API usage
+   * TEST: PixiJS v7 Graphics API usage
    *
-   * WHY: PixiJS v8 changed the Graphics API to use method chaining with
-   * rect() and fill() instead of the old beginFill()/drawRect()/endFill().
+   * WHY: PixiJS v7 uses the classic Graphics API with beginFill(), drawRect(), and endFill().
    * Using the wrong API will cause runtime errors.
    *
    * The SlotMachine uses Graphics to draw:
@@ -129,10 +132,11 @@ describe('SlotMachine', () => {
    * EXPECTED BEHAVIOUR:
    * 1. SlotMachine constructed
    * 2. Background Graphics object created
-   * 3. rect() called to define rectangle shape
-   * 4. fill() called with color and alpha
+   * 3. beginFill() called with color and alpha
+   * 4. drawRect() called to define rectangle shape
+   * 5. endFill() called to complete the fill
    */
-  it('should use PixiJS v8 Graphics API', () => {
+  it('should use PixiJS v7 Graphics API', () => {
     const app = new MockApplication() as unknown as import('pixi.js').Application;
     const slotMachine = new SlotMachine(app) as unknown as { container: MockContainer };
 

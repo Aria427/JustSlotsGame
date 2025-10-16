@@ -23,7 +23,6 @@ const SPINES = [
     'base-feature-frame.json'
 ];
 
-
 const SOUNDS = [
     'Reel spin.webm',
     'win.webm',
@@ -40,9 +39,9 @@ export class AssetLoader {
 
     public async loadAssets(): Promise<void> {
         try {
-            // Create bundle objects for PixiJS v8
-            // PixiJS v8 requires bundles to be Record<string, string> where key is the asset name
-            // and value is the full path. Previous versions used array of objects with {name, srcs}.
+            // Create bundle objects for PixiJS Assets API
+            // Bundles are Record<string, string> where key is the asset name and value is the full path
+
             const imageBundle: Record<string, string> = {};
             IMAGES.forEach(image => {
                 // Map each image filename to its full path (e.g., 'symbol1.png' -> 'assets/images/symbol1.png')

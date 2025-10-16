@@ -11,23 +11,18 @@
 import { describe, it, expect, jest, beforeEach } from '@jest/globals';
 
 /**
- * Mock PixiJS Application class
- * Simulates the core PixiJS app with canvas, stage, ticker, and screen properties
+ * Mock PixiJS Application class (v7)
+ * Simulates the core PixiJS app with view, stage, ticker, screen, and renderer properties
  */
 class MockApplication {
-  canvas = document.createElement('canvas');
-  stage = { addChild: jest.fn() };
+  view = document.createElement('canvas');
+  stage = { addChild: jest.fn(), scale: { set: jest.fn() }, position: { set: jest.fn() }, pivot: { set: jest.fn() } };
   ticker = { add: jest.fn() };
   screen = { width: 1280, height: 800 };
-  private initCalled = false;
+  renderer = { resize: jest.fn() };
 
-  async init(_options: Record<string, unknown>): Promise<void> {
-    this.initCalled = true;
-    return Promise.resolve();
-  }
-
-  isInitialized(): boolean {
-    return this.initCalled;
+  constructor(_options?: Record<string, unknown>) {
+    // In v7, the constructor is synchronous and accepts options directly
   }
 }
 
@@ -97,8 +92,8 @@ describe('Game', () => {
    * EXPECTED BEHAVIOUR:
    * 1. Game constructed with app = undefined
    * 2. initialize() called
-   * 3. app is created and initialized
-   * 4. app.init() is called with proper configuration
+   * 3. app is created (synchronously in v7)
+   * 4. app view is added to DOM
    */
   it('should initialize PixiJS application', async () => {
     const game = new Game() as unknown as {app?: MockApplication; initialize: () => Promise<void>};
@@ -109,9 +104,9 @@ describe('Game', () => {
     // Call initialize to set up the application
     await game.initialize();
 
-    // App should now be defined and initialized
+    // App should now be defined
     expect(game.app).toBeDefined();
-    expect(game.app?.isInitialized()).toBe(true);
+    expect(game.app?.view).toBeDefined();
   });
 
   /**
@@ -187,10 +182,11 @@ describe('Game', () => {
     expect(game.app.ticker.add).toHaveBeenCalledWith(expect.any(Function));
 
     // Extract the update callback from the mock
-    const updateCallback = (game.app.ticker.add as jest.Mock).mock.calls[0][0] as (ticker: { deltaTime: number }) => void;
+    // In PixiJS v7, ticker callbacks receive deltaTime as a number directly
+    const updateCallback = (game.app.ticker.add as jest.Mock).mock.calls[0][0] as (deltaTime: number) => void;
 
     // Simulate a frame with deltaTime = 1.5 (slower than 60fps)
-    updateCallback({ deltaTime: 1.5 });
+    updateCallback(1.5);
 
     // Verify SlotMachine.update() received the deltaTime
     expect(mockSlotMachineUpdate).toHaveBeenCalledWith(1.5);

@@ -2,13 +2,13 @@
  * Unit tests for the AssetLoader class (AssetLoader.ts).
  *
  * TEST COVERAGE:
- * 1. Bundle creation using PixiJS v8 Assets API format (object, not array)
+ * 1. Bundle creation using PixiJS Assets API format (object with key-value pairs)
  * 2. Complete asset loading for all game resources (images, spines, sounds)
  */
 
 import { describe, it, expect, jest, beforeEach } from '@jest/globals';
 
-// Mock PixiJS Assets API (v8 format)
+// Mock PixiJS Assets API
 const mockAddBundle = jest.fn() as jest.MockedFunction<(name: string, assets: Record<string, string>) => void>;
 const mockLoadBundle = jest.fn() as jest.MockedFunction<(name: string) => Promise<Record<string, unknown>>>;
 const mockInit = jest.fn() as jest.MockedFunction<() => Promise<void>>;
@@ -38,15 +38,13 @@ describe('AssetLoader', () => {
   });
 
   /**
-   * TEST: Bundle format compliance with PixiJS v8
+   * TEST: Bundle format compliance with PixiJS Assets API
    *
-   * WHY: PixiJS v8 changed the bundle API from array format to object format.
+   * WHY: The PixiJS Assets API requires bundles to be objects with key-value pairs.
    * Using the wrong format will cause asset loading to fail. We must ensure
    * bundles are created as objects with key-value pairs, not arrays.
    *
-   * Format:
-   * - v7 (old): [{ name: 'symbol1.png', url: 'assets/...' }]
-   * - v8 (new): { 'symbol1.png': 'assets/images/symbol1.png' }
+   * Format: { 'symbol1.png': 'assets/images/symbol1.png' }
    *
    * EXPECTED BEHAVIOUR:
    * 1. AssetLoader.loadAssets() called
@@ -54,7 +52,7 @@ describe('AssetLoader', () => {
    * 3. Bundle data is an object (not array)
    * 4. Object contains correct key-value pairs (filename: filepath)
    */
-  it('should create bundles in PixiJS v8 format', async () => {
+  it('should create bundles in correct format', async () => {
     const { AssetLoader } = await import('../../utils/AssetLoader');
     mockLoadBundle.mockResolvedValue({});
 
@@ -69,7 +67,7 @@ describe('AssetLoader', () => {
     const imageBundleCall = mockAddBundle.mock.calls.find((call) => call[0] === 'images');
     const imageBundle = imageBundleCall![1] as Record<string, string>;
 
-    // Verify it's an object, not an array (PixiJS v8 requirement)
+    // Verify it's an object, not an array (required by PixiJS Assets API)
     expect(Array.isArray(imageBundle)).toBe(false);
 
     // Verify correct object structure: filename -> filepath
