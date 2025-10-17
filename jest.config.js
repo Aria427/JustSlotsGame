@@ -6,12 +6,12 @@ const tsJestTransformCfg = createDefaultPreset().transform;
 module.exports = {
   testEnvironment: "jsdom",
   transform: {
-    ...tsJestTransformCfg,
-  },
-  globals: {
-    "ts-jest": {
-      tsconfig: "tsconfig.test.json"
-    }
+    "^.+\\.tsx?$": [
+      "ts-jest",
+      {
+        tsconfig: "tsconfig.test.json"
+      }
+    ]
   },
   moduleNameMapper: {
     "\\.(png|jpg|jpeg|gif|svg|webm)$": "<rootDir>/__mocks__/fileMock.js",
