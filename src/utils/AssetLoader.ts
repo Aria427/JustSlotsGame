@@ -1,5 +1,6 @@
 import * as PIXI from 'pixi.js';
 import { sound } from './sound';
+import type { ISkeletonData } from 'pixi-spine';
 
 // Asset paths
 const IMAGES_PATH = 'assets/images/';
@@ -29,8 +30,12 @@ const SOUNDS = [
     'Spin button.webm',
 ];
 
+interface SpineData {
+    spineData: ISkeletonData;
+}
+
 const textureCache: Record<string, PIXI.Texture> = {};
-const spineCache: Record<string, any> = {};
+const spineCache: Record<string, SpineData> = {};
 
 export class AssetLoader {
     constructor() {
@@ -63,7 +68,7 @@ export class AssetLoader {
 
             for (const key in imageAssets) {
                 if (Object.prototype.hasOwnProperty.call(imageAssets, key)) {
-                    textureCache[key] = (imageAssets as any)[key] as PIXI.Texture;
+                    textureCache[key] = (imageAssets as Record<string, PIXI.Texture>)[key];
                 }
             }
 
@@ -73,7 +78,7 @@ export class AssetLoader {
 
                 for (const key in spineAssets) {
                     if (Object.prototype.hasOwnProperty.call(spineAssets, key)) {
-                        spineCache[key] = (spineAssets as any)[key];
+                        spineCache[key] = (spineAssets as Record<string, SpineData>)[key];
                     }
                 }
             } catch (error) {
@@ -103,7 +108,7 @@ export class AssetLoader {
         return textureCache[name];
     }
 
-    public static getSpine(name: string): any {
+    public static getSpine(name: string): SpineData | undefined {
         return spineCache[name];
     }
 }

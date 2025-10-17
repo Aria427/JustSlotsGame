@@ -13,8 +13,7 @@
 import { describe, it, expect, jest, beforeEach } from '@jest/globals';
 
 jest.mock('howler', () => {
-  type HowlInstance = { play: jest.Mock; stop: jest.Mock; _opts: any };
-  const Howl = jest.fn<(opts: any) => HowlInstance>((opts) => ({
+  const Howl = jest.fn((opts) => ({
     play: jest.fn(),
     stop: jest.fn(),
     _opts: opts,
@@ -52,7 +51,8 @@ describe('Sound Manager', () => {
     sound.add('win', 'assets/sounds/win.mp3');
 
     expect(Howl).toHaveBeenCalledTimes(1);
-    const MockHowl = Howl as unknown as jest.MockedFunction<(opts: any) => any>;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const MockHowl = Howl as any;
     const callArg = MockHowl.mock.calls[0][0];
     expect(callArg.src).toEqual(['assets/sounds/win.mp3']);
     expect(callArg.preload).toBe(true);
@@ -76,8 +76,9 @@ describe('Sound Manager', () => {
     sound.add('spin', 'assets/sounds/spin.mp3');
     sound.play('spin');
 
-    const MockHowl = Howl as unknown as jest.MockedFunction<(opts: any) => { play: jest.Mock; stop: jest.Mock; _opts: any }>;
-    const instance = MockHowl.mock.results[0].value as { play: jest.Mock; stop: jest.Mock; _opts: any };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const MockHowl = Howl as any;
+    const instance = MockHowl.mock.results[0].value;
     expect(instance.play).toHaveBeenCalledTimes(1);
   });
 
@@ -116,7 +117,9 @@ describe('Sound Manager', () => {
     sound.add('bgm', 'assets/sounds/bgm.mp3');
     sound.stop('bgm');
 
-    const instance = (Howl as unknown as jest.Mock).mock.results[0].value as { play: jest.Mock; stop: jest.Mock; _opts: any };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const MockHowl = Howl as any;
+    const instance = MockHowl.mock.results[0].value;
     expect(instance.stop).toHaveBeenCalledTimes(1);
   });
 
@@ -135,18 +138,21 @@ describe('Sound Manager', () => {
     const { sound } = await import('../../utils/sound');
     const { Howler } = await import('howler');
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const MockHowler = Howler as any;
+
     sound.setGlobalVolume(0.42);
-    expect((Howler as any).volume).toHaveBeenCalledWith(0.42);
+    expect(MockHowler.volume).toHaveBeenCalledWith(0.42);
 
     jest.clearAllMocks();
 
     sound.setGlobalVolume(-0.5);
-    expect((Howler as any).volume).toHaveBeenCalledWith(0);
+    expect(MockHowler.volume).toHaveBeenCalledWith(0);
 
     jest.clearAllMocks();
 
     sound.setGlobalVolume(1.5);
-    expect((Howler as any).volume).toHaveBeenCalledWith(1);
+    expect(MockHowler.volume).toHaveBeenCalledWith(1);
   });
 
   /**

@@ -99,7 +99,7 @@ class MockSpineAnimation {
   };
   state = {
     setAnimation: jest.fn(),
-    addListener: jest.fn((listener: any) => {
+    addListener: jest.fn((listener: { complete?: () => void }) => {
       // Simulate immediate completion for testing
       if (listener.complete) {
         listener.complete();

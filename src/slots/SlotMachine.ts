@@ -146,13 +146,13 @@ export class SlotMachine {
                 const availableAnimations = this.winAnimation.skeleton.data.animations;
 
                 // Try to find a suitable animation (common names: 'animation', 'idle', 'play', 'win', etc.)
-                let animationToPlay = null;
+                let animationToPlay: string | null = null;
 
                 if (availableAnimations.length > 0) {
                     // Look for common animation names
                     const commonNames = ['animation', 'win', 'play', 'idle', 'loop'];
                     for (const name of commonNames) {
-                        if (availableAnimations.some((anim: any) => anim.name === name)) {
+                        if (availableAnimations.some((anim: { name: string }) => anim.name === name)) {
                             animationToPlay = name;
                             break;
                         }
@@ -203,7 +203,7 @@ export class SlotMachine {
                     this.frameSpine.state.setAnimation(0, 'idle', true);
                 }
 
-                this.container.addChild(this.frameSpine as any);
+                this.container.addChild(this.frameSpine as unknown as PIXI.Container);
             }
 
             const winSpineData = AssetLoader.getSpine('big-boom-h.json');
@@ -215,7 +215,7 @@ export class SlotMachine {
 
                 this.winAnimation.visible = false;
 
-                this.container.addChild(this.winAnimation as any);
+                this.container.addChild(this.winAnimation as unknown as PIXI.Container);
             }
         } catch (error) {
             console.error('Error initializing spine animations:', error);

@@ -21,7 +21,7 @@ class MockApplication {
   screen = { width: 1280, height: 800 };
   renderer = { resize: jest.fn() };
 
-  constructor(_options?: Record<string, unknown>) {
+  constructor() {
     // In v7, the constructor is synchronous and accepts options directly
   }
 }
