@@ -65,15 +65,6 @@ export class Reel {
         sprite.width = this.symbolSize;
         sprite.height = this.symbolSize;
 
-        /**
-         * Store clean symbol name for win detection (e.g., "symbol1")
-         * The symbol name is stored separately from the texture because:
-         * - Avoids fragile texture cache ID parsing
-         * - Faster lookups during win detection
-         * - More maintainable code
-         */
-        sprite.name = textureName.replace('.png', '');
-
         return sprite;
     }
 
@@ -144,52 +135,5 @@ export class Reel {
     public stopSpin(): void {
         this.isSpinning = false;
         // The reel will gradually slow down in the update method
-    }
-
-    /**
-     * Get the symbol name at a specific grid position (0-based index from left)
-     * This is used for win detection after the reel has stopped spinning.
-     */
-    public getSymbolAt(position: number): string | null {
-        // Validate position is within bounds 
-        if (position < 0 || position >= this.symbolCount) {
-            return null;
-        }
-
-        // Calculate expected x-coordinate for this grid position
-        const targetX = position * this.symbolSize;
-
-        // Find the symbol closest to this target position
-        let closestSymbol: PIXI.Sprite | null = null;
-        let closestDistance = Infinity;
-
-        for (const symbol of this.symbols) {
-            // Calculate how far this symbol is from the target position
-            const distance = Math.abs(symbol.x - targetX);
-
-            // Keep track of the symbol with the smallest distance
-            if (distance < closestDistance) {
-                closestDistance = distance;
-                closestSymbol = symbol;
-            }
-        }
-
-        // Return the symbol name (stored when symbol was created/wrapped)
-        // Example return values: "symbol1", "symbol2", "symbol3", "symbol4", "symbol5"
-        return closestSymbol ? closestSymbol.name : null;
-    }
-
-    /**
-     * Get all visible symbol names in order from left to right
-     */
-    public getVisibleSymbols(): string[] {
-        const symbols: string[] = [];
-        for (let i = 0; i < this.symbolCount; i++) {
-            const symbol = this.getSymbolAt(i);
-            if (symbol) {
-                symbols.push(symbol);
-            }
-        }
-        return symbols;
     }
 }

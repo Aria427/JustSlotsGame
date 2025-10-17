@@ -132,65 +132,12 @@ export class SlotMachine {
     }
 
     private checkWin(): void {
-        /**
-         * Check for winning combinations by examining symbol alignment across reels.
-         *
-         * Win logic:
-         * - Check each of the horizontal positions (columns) across all reels
-         * - A win occurs when at least 3 consecutive reels have the same symbol in the same column
-         * - Multiple wins on different paylines are possible in a single spin
-         *
-         * Previously used random 30% chance - now checks actual symbol matches.
-         */
-        const winningLines: Array<{ position: number; symbol: string; reelCount: number }> = [];
+        // Simple win check - just for demonstration
+        const randomWin = Math.random() < 0.3; // 30% chance of winning
 
-        // Check each horizontal position (column) for matching symbols across reels
-        for (let position = 0; position < SYMBOLS_PER_REEL; position++) {
-            const symbolsInLine: string[] = [];
-
-            // Collect symbols from all reels at this position
-            for (const reel of this.reels) {
-                const symbol = reel.getSymbolAt(position);
-                if (symbol) {
-                    symbolsInLine.push(symbol);
-                }
-            }
-
-            // Check for matching symbols from left to right
-            if (symbolsInLine.length === REEL_COUNT) {
-                const firstSymbol = symbolsInLine[0];
-                let consecutiveMatches = 1;
-
-                // Count consecutive matches starting from the first reel
-                for (let i = 1; i < symbolsInLine.length; i++) {
-                    if (symbolsInLine[i] === firstSymbol) {
-                        consecutiveMatches++;
-                    } else {
-                        break; // Stop counting on first non-match
-                    }
-                }
-
-                // Win condition: at least 3 consecutive matching symbols
-                if (consecutiveMatches >= 3) {
-                    winningLines.push({
-                        position,
-                        symbol: firstSymbol,
-                        reelCount: consecutiveMatches
-                    });
-                }
-            }
-        }
-
-        // If there are any winning lines, trigger win effects
-        if (winningLines.length > 0) {
+        if (randomWin) {
             sound.play('win');
-
-            // Log winning information
             console.log('Winner!');
-            console.log(`${winningLines.length} winning line(s):`);
-            winningLines.forEach((win) => {
-                console.log(`  Position ${win.position}: ${win.reelCount}x ${win.symbol}`);
-            });
 
             if (this.winAnimation) {
                 // RESOLVED - TODO: Play the win animation found in "big-boom-h" spine
@@ -233,7 +180,7 @@ export class SlotMachine {
                     // No animations available - log warning
                     console.warn('No animations found in big-boom-h spine');
                 }
-            }
+            } 
         } else {
             console.log('No win this time');
         }
