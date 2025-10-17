@@ -4,6 +4,7 @@
  * TEST COVERAGE:
  * 1. Bundle creation using PixiJS Assets API format (object with key-value pairs)
  * 2. Complete asset loading for all game resources (images, spines, sounds)
+ * 3. For-in loop with hasOwnProperty handles polluted objects
  */
 
 import { describe, it, expect, jest, beforeEach } from '@jest/globals';
@@ -113,5 +114,40 @@ describe('AssetLoader', () => {
     spineKeys.forEach(key => {
       expect(spineBundle[key]).toBe(`assets/spines/${key}`);
     });
+  });
+
+  /**
+   * TEST: For-in loop with hasOwnProperty handles polluted objects
+   *
+   * WHY: The for-in loop with hasOwnProperty check prevents caching
+   * properties from the prototype chain. This test ensures the refactored
+   * code properly filters out inherited properties.
+   *
+   * EXPECTED BEHAVIOUR:
+   * 1. Mock bundle with prototype pollution
+   * 2. Only own properties are cached
+   * 3. Inherited properties are ignored
+   */
+  it('should only cache own properties, not inherited ones', async () => {
+    const { AssetLoader } = await import('../../utils/AssetLoader');
+
+    // Create a mock object with inherited properties
+    const mockTexture = { width: 100, height: 100 };
+    const pollutedObject = Object.create({ inherited: 'should-not-cache' });
+    pollutedObject['symbol1.png'] = mockTexture;
+
+    mockLoadBundle.mockImplementation(async (bundleName: string) => {
+      if (bundleName === 'images') {
+        return pollutedObject;
+      }
+      return {};
+    });
+
+    const loader = new AssetLoader();
+    await loader.loadAssets();
+
+    // Verify only own property was cached
+    expect(AssetLoader.getTexture('symbol1.png')).toBe(mockTexture);
+    expect(AssetLoader.getTexture('inherited')).toBeUndefined();
   });
 });

@@ -10,6 +10,7 @@
  * 6. No win detection when symbols don't match (negative case)
  * 7. Win detection with all 4 reels matching (maximum win)
  * 8. Multiple winning lines detection with single sound trigger
+ * 9. Reel spin sound stops when spin completes
  */
 
 import { describe, it, expect, jest, beforeEach } from '@jest/globals';
@@ -109,7 +110,8 @@ class MockSpineAnimation {
       if (listener.complete) {
         listener.complete();
       }
-    })
+    }),
+    hasAnimation: jest.fn((name: string) => name === 'idle')
   };
 }
 
@@ -126,13 +128,16 @@ jest.mock('../../utils/AssetLoader', () => ({
 
 // Mock sound playback
 const mockPlaySound = jest.fn();
+const mockStopSound = jest.fn();
 
 jest.mock('../../utils/sound', () => ({
-  sound: { play: mockPlaySound },
+  sound: { play: mockPlaySound, stop: mockStopSound },
 }));
 
-// Mock pixi-spine to avoid importing the library
-jest.mock('pixi-spine', () => ({}));
+// Mock pixi-spine with a constructable Spine class used by SlotMachine
+jest.mock('pixi-spine', () => ({
+  Spine: MockSpineAnimation,
+}));
 
 /**
  * Test Suite for SlotMachine.ts
@@ -457,6 +462,45 @@ describe('SlotMachine', () => {
     // Verify win sound was called (it's called along with "Reel spin" from spin())
     const winCalls = mockPlaySound.mock.calls.filter((call: unknown[]) => call[0] === 'win');
     expect(winCalls.length).toBe(1); // Win sound only called once despite multiple lines
+
+    jest.useRealTimers();
+  });
+
+  /**
+   * TEST: Reel spin sound stops after spin completes
+   *
+   * WHY: The reel spin sound should stop when the spin completes to prevent
+   * the sound from continuing to play after the reels have stopped. This ensures
+   * audio-visual sync and prevents overlapping sound effects.
+   *
+   * EXPECTED BEHAVIOUR:
+   * 1. Spin triggered
+   * 2. "Reel spin" sound plays
+   * 3. After all timers complete (spin stops)
+   * 4. sound.stop('Reel spin') is called
+   */
+  it('should stop reel spin sound when spin completes', () => {
+    jest.useFakeTimers();
+    const app = new MockApplication() as unknown as import('pixi.js').Application;
+    const slotMachine = new SlotMachine(app) as unknown as {
+      reels: MockReel[];
+      spin: () => void;
+    };
+
+    // Configure reels with no wins
+    slotMachine.reels.forEach((reel, reelIndex) => {
+      reel.getSymbolAt.mockImplementation((pos: number) => {
+        return `symbol${(reelIndex + pos) % 5 + 1}`;
+      });
+    });
+
+    mockStopSound.mockClear();
+
+    slotMachine.spin();
+    jest.runAllTimers();
+
+    // Verify stop was called for 'Reel spin'
+    expect(mockStopSound).toHaveBeenCalledWith('Reel spin');
 
     jest.useRealTimers();
   });

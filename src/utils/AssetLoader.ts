@@ -61,16 +61,20 @@ export class AssetLoader {
             const imageAssets = await PIXI.Assets.loadBundle('images');
             console.log('Images loaded successfully');
 
-            for (const [key, texture] of Object.entries(imageAssets)) {
-                textureCache[key] = texture as PIXI.Texture;
+            for (const key in imageAssets) {
+                if (Object.prototype.hasOwnProperty.call(imageAssets, key)) {
+                    textureCache[key] = (imageAssets as any)[key] as PIXI.Texture;
+                }
             }
 
             try {
                 const spineAssets = await PIXI.Assets.loadBundle('spines');
                 console.log('Spine animations loaded successfully');
 
-                for (const [key, spine] of Object.entries(spineAssets)) {
-                    spineCache[key] = spine;
+                for (const key in spineAssets) {
+                    if (Object.prototype.hasOwnProperty.call(spineAssets, key)) {
+                        spineCache[key] = (spineAssets as any)[key];
+                    }
                 }
             } catch (error) {
                 console.error('Error loading spine animations:', error);
